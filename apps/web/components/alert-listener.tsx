@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import type { ServerMessage } from "@obsidian/core";
-import { gatewayTicketAction } from "@/app/gateway-actions";
 import { getGatewayClient } from "@/lib/ws-client";
 import { useToast } from "./toast";
 import { prettySymbol, formatPrice } from "@/lib/format";
@@ -13,6 +12,13 @@ const KIND_LABEL: Record<string, string> = {
   rsi_above: "RSI rose above",
   rsi_below: "RSI fell below",
 };
+
+async function fetchTicket(): Promise<string | null> {
+  const res = await fetch("/api/gateway-ticket", { cache: "no-store" });
+  if (!res.ok) return null;
+  const { ticket } = (await res.json()) as { ticket: string | null };
+  return ticket;
+}
 
 /**
  * Shows the signed-in user's triggered alerts as toasts. The gateway only sends
@@ -26,7 +32,7 @@ export function AlertListener() {
 
   useEffect(() => {
     const client = getGatewayClient();
-    client.setTicketSource(gatewayTicketAction);
+    client.setTicketSource(fetchTicket);
     return client.addListener((msg: ServerMessage) => {
       if (msg.type !== "alert") return;
       if (seen.current.has(msg.alertId)) return;
