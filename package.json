@@ -2,7 +2,7 @@
   "name": "obsidian",
   "version": "0.1.0",
   "private": true,
-  "description": "OBSIDIAN — enterprise-grade real-time crypto trading terminal",
+  "description": "Crypto paper-trading terminal on live Binance data",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"

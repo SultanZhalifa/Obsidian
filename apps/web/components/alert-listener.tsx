@@ -13,21 +13,28 @@ const KIND_LABEL: Record<string, string> = {
   rsi_below: "RSI fell below",
 };
 
+async function fetchTicket(): Promise<string | null> {
+  const res = await fetch("/api/gateway-ticket", { cache: "no-store" });
+  if (!res.ok) return null;
+  const { ticket } = (await res.json()) as { ticket: string | null };
+  return ticket;
+}
+
 /**
- * Listens for triggered-alert broadcasts and surfaces the current user's own
- * alerts as toasts. Mounted once in the app shell. The trigger is also
+ * Shows the signed-in user's triggered alerts as toasts. The gateway only sends
+ * a user their own alerts. Mounted once in the app shell. The trigger is also
  * persisted server-side, so a user offline at trigger time still sees it in
  * their alert log on next load.
  */
-export function AlertListener({ userId }: { userId: string }) {
+export function AlertListener() {
   const { push } = useToast();
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
     const client = getGatewayClient();
+    client.setTicketSource(fetchTicket);
     return client.addListener((msg: ServerMessage) => {
       if (msg.type !== "alert") return;
-      if (msg.userId !== userId) return;
       if (seen.current.has(msg.alertId)) return;
       seen.current.add(msg.alertId);
 
@@ -41,7 +48,7 @@ export function AlertListener({ userId }: { userId: string }) {
           : `Price ${verb} ${formatPrice(msg.threshold)} (now ${formatPrice(msg.value)})`,
       });
     });
-  }, [userId, push]);
+  }, [push]);
 
   return null;
 }

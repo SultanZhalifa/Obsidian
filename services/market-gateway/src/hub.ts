@@ -6,7 +6,15 @@ import {
   type ServerMessage,
   type Timeframe,
 } from "@obsidian/core";
+import { verifyTicket } from "@obsidian/core/ticket";
+import { config } from "./config.js";
 import { logger } from "./logger.js";
+
+/** Client messages are tiny; anything larger is not from our app. */
+const MAX_MESSAGE_BYTES = 4 * 1024;
+/** Each new symbol opens upstream streams and a backfill, so cap them per client. */
+const MAX_SUBSCRIPTIONS = 40;
+const MAX_CLIENTS = 1000;
 
 interface Subscription {
   symbol: string; // lowercase
@@ -17,6 +25,8 @@ interface Client {
   socket: WebSocket;
   subs: Set<string>; // `${symbol}:${timeframe}`
   alive: boolean;
+  /** Set once the client has sent a valid ticket. */
+  userId: string | null;
 }
 
 function subKey(symbol: string, tf: Timeframe): string {
@@ -45,12 +55,12 @@ export class Hub {
   private hooks: HubHooks;
 
   constructor(path: string, hooks: HubHooks = {}) {
-    this.wss = new WebSocketServer({ noServer: true });
+    this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
     this.path = path;
     this.hooks = hooks;
 
     this.wss.on("connection", (socket: WebSocket) => {
-      const client: Client = { socket, subs: new Set(), alive: true };
+      const client: Client = { socket, subs: new Set(), alive: true, userId: null };
       this.clients.add(client);
       logger.info({ clients: this.clients.size }, "client connected");
 
@@ -95,6 +105,13 @@ export class Hub {
       socket.destroy();
       return;
     }
+    const { allowedOrigins } = config;
+    const originOk =
+      allowedOrigins.length === 0 || allowedOrigins.includes(req.headers.origin ?? "");
+    if (!originOk || this.clients.size >= MAX_CLIENTS) {
+      socket.end(`HTTP/1.1 ${originOk ? "503 Service Unavailable" : "403 Forbidden"}\r\n\r\n`);
+      return;
+    }
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       this.wss.emit("connection", ws, req);
     });
@@ -115,10 +132,17 @@ export class Hub {
       this.send(client, { type: "pong" });
       return;
     }
+    if (msg.type === "auth") {
+      client.userId = config.ticketSecret
+        ? verifyTicket(msg.ticket, config.ticketSecret)
+        : null;
+      return;
+    }
     const sym = msg.symbol.toLowerCase();
     const key = subKey(msg.symbol, msg.timeframe as Timeframe);
 
     if (msg.type === "subscribe") {
+      if (client.subs.size >= MAX_SUBSCRIPTIONS && !client.subs.has(key)) return;
       const hadSymbol = this.clientHasSymbol(client, sym);
       client.subs.add(key);
       // Only acquire the symbol once per client (across all its timeframes).
@@ -193,9 +217,11 @@ export class Hub {
     }
   }
 
-  /** Broadcast to every connected client regardless of subscription. */
-  broadcastAll(message: ServerMessage): void {
-    for (const client of this.clients) this.send(client, message);
+  /** Send to every open connection of one signed-in user, and nobody else. */
+  sendToUser(userId: string, message: ServerMessage): void {
+    for (const client of this.clients) {
+      if (client.userId === userId) this.send(client, message);
+    }
   }
 
   clientCount(): number {

@@ -121,7 +121,7 @@ export async function invalidateSession(token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.id, id));
 }
 
-// --- Cookie helpers --------------------------------------------------------
+// Cookie helpers
 
 export async function setSessionCookie(token: string): Promise<void> {
   const store = await cookies();

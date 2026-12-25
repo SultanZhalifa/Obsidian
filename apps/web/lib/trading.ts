@@ -151,7 +151,7 @@ export async function executeOrder(
 
 class OrderError extends Error {}
 
-// --- Read helpers ----------------------------------------------------------
+// Read helpers
 
 export async function getAccount(userId: string): Promise<Account | null> {
   const rows = await db

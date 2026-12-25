@@ -17,6 +17,10 @@ const state = new MarketState();
 // never dynamically unsubscribed even when no client is watching them.
 const bootSymbols = new Set(config.symbols.map((s) => s.toLowerCase()));
 
+if (!config.ticketSecret) {
+  logger.warn("SESSION_SECRET missing or shorter than 32 characters; live alerts are off");
+}
+
 const hub = new Hub(config.wsPath, {
   onSymbolNeeded(symbol) {
     if (!stream.hasSymbol(symbol)) {
@@ -32,20 +36,18 @@ const hub = new Hub(config.wsPath, {
 });
 
 const alertsRunner = new AlertsRunner(({ alert, value }) => {
-  // Notify all clients of a triggered alert. The browser filters by userId so a
-  // user only surfaces their own triggers; the trigger is also persisted, so a
-  // disconnected user still sees it on next load.
-  hub.broadcastAll({
+  // Only the owner's own connections get this. The trigger is also persisted, so
+  // a disconnected user still sees it on next load.
+  hub.sendToUser(alert.userId, {
     type: "alert",
     alertId: alert.id,
-    userId: alert.userId,
     symbol: alert.symbol,
     kind: alert.kind,
     threshold: alert.threshold,
     value,
     at: Date.now(),
   });
-  logger.info({ alertId: alert.id, value }, "broadcast alert trigger");
+  logger.info({ alertId: alert.id, value }, "alert triggered");
 });
 
 /** Compute and broadcast the latest indicator snapshot for a closed series. */
@@ -164,7 +166,7 @@ async function backfill(): Promise<void> {
   }
 }
 
-// --- HTTP server (health + WS upgrade) ------------------------------------
+// HTTP server (health + WS upgrade)
 
 const http = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");

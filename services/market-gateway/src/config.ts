@@ -1,4 +1,5 @@
 import type { Timeframe } from "@obsidian/core";
+import { ticketSecret } from "@obsidian/core/ticket";
 
 function envList(name: string, fallback: string): string[] {
   return (process.env[name] ?? fallback)
@@ -10,6 +11,10 @@ function envList(name: string, fallback: string): string[] {
 export const config = {
   port: Number(process.env.GATEWAY_PORT ?? 8080),
   wsPath: process.env.GATEWAY_WS_PATH ?? "/stream",
+  /** Shared with the web app; checks who a connection belongs to. Null turns live alerts off. */
+  ticketSecret: ticketSecret(),
+  /** Browser origins allowed to connect. Empty allows any (local development). */
+  allowedOrigins: envList("ALLOWED_ORIGINS", ""),
   /** Lowercase Binance symbols, e.g. btcusdt. */
   symbols: envList("SYMBOLS", "btcusdt,ethusdt,solusdt,bnbusdt,xrpusdt").map((s) =>
     s.toLowerCase(),

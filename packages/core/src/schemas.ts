@@ -14,9 +14,7 @@ export const timeframeSchema = z.enum(
 
 export const orderSideSchema = z.enum(["buy", "sell"]);
 
-// ---------------------------------------------------------------------------
 // Auth
-// ---------------------------------------------------------------------------
 
 export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -35,9 +33,7 @@ export const loginSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
-// ---------------------------------------------------------------------------
 // Paper-trading orders
-// ---------------------------------------------------------------------------
 
 export const placeOrderSchema = z.object({
   symbol: symbolSchema,
@@ -48,9 +44,7 @@ export const placeOrderSchema = z.object({
 
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
-// ---------------------------------------------------------------------------
 // Alerts
-// ---------------------------------------------------------------------------
 
 export const alertKindSchema = z.enum([
   "price_above",
@@ -96,9 +90,7 @@ export const createAlertSchema = z
 export type AlertKind = z.infer<typeof alertKindSchema>;
 export type CreateAlertInput = z.infer<typeof createAlertSchema>;
 
-// ---------------------------------------------------------------------------
 // Chart drawings
-// ---------------------------------------------------------------------------
 
 export const drawingKindSchema = z.enum(["trendline", "horizontal"]);
 
@@ -127,9 +119,7 @@ export const createDrawingSchema = z
 export type DrawingKind = z.infer<typeof drawingKindSchema>;
 export type CreateDrawingInput = z.infer<typeof createDrawingSchema>;
 
-// ---------------------------------------------------------------------------
 // Backtest request
-// ---------------------------------------------------------------------------
 
 export const strategyIdSchema = z.enum([
   "rsi_reversion",
@@ -153,9 +143,7 @@ export const backtestRequestSchema = z.object({
 
 export type BacktestRequest = z.infer<typeof backtestRequestSchema>;
 
-// ---------------------------------------------------------------------------
 // Gateway WebSocket protocol (client <-> gateway)
-// ---------------------------------------------------------------------------
 
 /** Messages the browser sends to the gateway. */
 export const clientMessageSchema = z.discriminatedUnion("type", [
@@ -169,6 +157,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     symbol: symbolSchema,
     timeframe: timeframeSchema,
   }),
+  /** Identifies the user, so private messages (alerts) can reach them. */
+  z.object({ type: z.literal("auth"), ticket: z.string().max(512) }),
   z.object({ type: z.literal("ping") }),
 ]);
 
@@ -231,7 +221,6 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("alert"),
     alertId: z.string(),
-    userId: z.string(),
     symbol: symbolSchema,
     kind: alertKindSchema,
     threshold: z.number(),

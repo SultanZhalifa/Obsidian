@@ -14,9 +14,7 @@ import {
   primaryKey,
 } from "drizzle-orm/pg-core";
 
-// ---------------------------------------------------------------------------
 // Enums
-// ---------------------------------------------------------------------------
 
 export const userRole = pgEnum("user_role", ["admin", "trader"]);
 export const orderSide = pgEnum("order_side", ["buy", "sell"]);
@@ -32,9 +30,7 @@ export const alertStatus = pgEnum("alert_status", [
   "disabled",
 ]);
 
-// ---------------------------------------------------------------------------
 // Auth: users + sessions
-// ---------------------------------------------------------------------------
 
 export const users = pgTable(
   "users",
@@ -70,9 +66,7 @@ export const sessions = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Paper-trading: accounts, trades, positions
-// ---------------------------------------------------------------------------
 
 /** One virtual cash account per user (quote currency = USDT). */
 export const accounts = pgTable("accounts", {
@@ -132,9 +126,7 @@ export const positions = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Watchlist (per-user set of followed symbols)
-// ---------------------------------------------------------------------------
 
 export const watchlist = pgTable(
   "watchlist",
@@ -157,9 +149,7 @@ export const watchlist = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Alerts
-// ---------------------------------------------------------------------------
 
 export const alerts = pgTable(
   "alerts",
@@ -184,9 +174,7 @@ export const alerts = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Chart drawings (per-user, per-symbol/timeframe annotations)
-// ---------------------------------------------------------------------------
 
 export const drawingKind = pgEnum("drawing_kind", ["trendline", "horizontal"]);
 
@@ -213,9 +201,7 @@ export const drawings = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Market data: OHLCV (partitioned by month in migration; one row per candle)
-// ---------------------------------------------------------------------------
 
 export const ohlcv = pgTable(
   "ohlcv",
@@ -238,9 +224,7 @@ export const ohlcv = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Audit log (append-only)
-// ---------------------------------------------------------------------------
 
 export const auditLog = pgTable(
   "audit_log",
@@ -259,9 +243,7 @@ export const auditLog = pgTable(
   }),
 );
 
-// ---------------------------------------------------------------------------
 // Inferred types for application code
-// ---------------------------------------------------------------------------
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
