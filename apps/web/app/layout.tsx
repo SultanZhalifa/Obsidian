@@ -6,7 +6,7 @@ import { ServiceWorker } from "@/components/service-worker";
 export const metadata: Metadata = {
   title: "OBSIDIAN — Trading Terminal",
   description:
-    "Enterprise-grade real-time crypto trading terminal. Live market data, technical indicators, paper trading and alerts.",
+    "Crypto paper-trading terminal on live Binance data: Live market data, technical indicators, paper trading and alerts.",
   applicationName: "OBSIDIAN",
   appleWebApp: {
     capable: true,

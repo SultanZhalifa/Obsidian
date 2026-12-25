@@ -9,8 +9,6 @@ import {
   type IChartApi,
   type ISeriesApi,
   type IPriceLine,
-  type CandlestickData,
-  type HistogramData,
   type LineData,
   type Time,
   type MouseEventParams,
@@ -226,7 +224,7 @@ export function PriceChart({
     renderDrawings();
     chart.timeScale().fitContent();
 
-    // --- Drawing interaction -------------------------------------------------
+    // Drawing interaction
     let pendingPoint: { time: number; price: number } | null = null;
 
     const onClick = (param: MouseEventParams) => {
@@ -258,7 +256,7 @@ export function PriceChart({
     };
     chart.subscribeClick(onClick);
 
-    // --- Live updates --------------------------------------------------------
+    // Live updates
     const client = getGatewayClient();
     const unSub = client.subscribe(symbol, timeframe);
     const unListen = client.addListener((msg: ServerMessage) => {

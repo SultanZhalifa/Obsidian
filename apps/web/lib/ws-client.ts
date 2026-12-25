@@ -37,6 +37,7 @@ class GatewayClient {
   private backoff = 1000;
   private connected = false;
   private statusListeners = new Set<(connected: boolean) => void>();
+  private ticketSource: (() => Promise<string | null>) | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(url: string) {
@@ -55,6 +56,7 @@ class GatewayClient {
       this.backoff = 1000;
       this.connected = true;
       this.emitStatus();
+      void this.authenticate();
       // Re-subscribe everything.
       for (const ref of this.subRefs.values()) {
         this.send({ type: "subscribe", symbol: ref.symbol, timeframe: ref.timeframe });
@@ -91,6 +93,19 @@ class GatewayClient {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg));
     }
+  }
+
+  /** Tell the gateway who we are, so it can send this user's alerts. */
+  private async authenticate() {
+    const ws = this.ws;
+    const ticket = await this.ticketSource?.().catch(() => null);
+    if (ticket && ws === this.ws) this.send({ type: "auth", ticket });
+  }
+
+  /** Fetches a fresh ticket now and after every reconnect. */
+  setTicketSource(source: () => Promise<string | null>): void {
+    this.ticketSource = source;
+    if (this.connected) void this.authenticate();
   }
 
   private emitStatus() {

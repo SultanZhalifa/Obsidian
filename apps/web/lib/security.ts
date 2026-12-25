@@ -6,29 +6,22 @@ import { headers } from "next/headers";
  *
  * Server Actions in Next.js already POST same-origin, but we defend in depth:
  * any mutating action verifies the request Origin/Referer host matches the Host
- * header. This blocks cross-site form posts without needing a separate token,
- * which is the modern, robust approach for same-site cookie auth.
+ * header. Browsers send Origin on every POST, so a missing one is refused too.
  */
 export async function assertSameOrigin(): Promise<void> {
   const h = await headers();
   const origin = h.get("origin");
   const host = h.get("host");
   if (!host) throw new Error("CSRF: missing host header");
+  if (!origin) throw new Error("CSRF: missing origin header");
 
-  // Allow requests with no Origin only if they are clearly same-site navigations
-  // (some legitimate clients omit Origin on same-origin GET, but mutations
-  // should always carry it). If present, it must match the host.
-  if (origin) {
-    let originHost: string;
-    try {
-      originHost = new URL(origin).host;
-    } catch {
-      throw new Error("CSRF: malformed origin");
-    }
-    if (originHost !== host) {
-      throw new Error("CSRF: origin mismatch");
-    }
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw new Error("CSRF: malformed origin");
   }
+  if (originHost !== host) throw new Error("CSRF: origin mismatch");
 }
 
 export async function clientIp(): Promise<string | undefined> {
@@ -43,7 +36,7 @@ export async function userAgent(): Promise<string | undefined> {
   return h.get("user-agent") ?? undefined;
 }
 
-// --- Token-bucket rate limiter (in-memory, per process) --------------------
+// Token-bucket rate limiter (in-memory, per process)
 
 interface Bucket {
   tokens: number;
@@ -51,6 +44,16 @@ interface Bucket {
 }
 
 const buckets = new Map<string, Bucket>();
+const MAX_BUCKETS = 10_000;
+const BUCKET_IDLE_MS = 60 * 60 * 1000;
+
+/** Forget clients that have been quiet for an hour, so the map can't grow forever. */
+function dropIdleBuckets(now: number): void {
+  if (buckets.size < MAX_BUCKETS) return;
+  for (const [key, bucket] of buckets) {
+    if (now - bucket.updatedAt > BUCKET_IDLE_MS) buckets.delete(key);
+  }
+}
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -70,6 +73,7 @@ export function rateLimit(
   refillPerSec: number,
 ): RateLimitResult {
   const now = Date.now();
+  dropIdleBuckets(now);
   const bucket = buckets.get(key) ?? { tokens: capacity, updatedAt: now };
 
   const elapsedSec = (now - bucket.updatedAt) / 1000;

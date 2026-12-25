@@ -22,7 +22,7 @@ export default async function AppLayout({
         <Sidebar role={user.role} />
         <main className="min-w-0 flex-1 overflow-auto">{children}</main>
       </div>
-      <AlertListener userId={user.id} />
+      <AlertListener />
       <KeyboardShortcuts />
     </div>
   );

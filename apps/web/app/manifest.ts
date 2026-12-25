@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "OBSIDIAN — Trading Terminal",
     short_name: "OBSIDIAN",
     description:
-      "Enterprise-grade real-time crypto trading terminal: live markets, technical indicators, paper trading and alerts.",
+      "Crypto paper-trading terminal on live Binance data: live markets, technical indicators, paper trading and alerts.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

@@ -17,7 +17,8 @@ export async function GET() {
     await sql`select 1`;
     dbOk = true;
   } catch (err) {
-    result.dbError = (err as Error).message;
+    // The driver's message can name the database host and user; keep it in the log.
+    console.error("health: database check failed", err);
   }
   result.db = dbOk;
 

@@ -15,10 +15,6 @@ import { signClass, EmptyState } from "./ui";
 import { IconWallet } from "./icons";
 import { closePositionAction } from "@/app/(app)/trade/actions";
 
-interface LivePos {
-  row: PositionRow;
-  mark: number;
-}
 
 /** Unrealized P&L for a signed position at the current mark. */
 function unrealized(row: PositionRow, mark: number): number {
